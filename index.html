@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ireland Food Safety Closures | Dashboard</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            background: #fafafa;
+        }
+
+        #container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* SIDEBAR STYLING */
+        #sidebar {
+            width: 360px;
+            background: linear-gradient(to bottom, #ffffff 0%, #fafafa 100%);
+            border-right: 1px solid #e5e7eb;
+            padding: 32px 24px;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        /* Custom scrollbar */
+        #sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #sidebar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #sidebar::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 3px;
+        }
+
+        #sidebar::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 28px;
+            font-weight: 400;
+        }
+
+        .hero-stats {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 16px;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #f3f4f6;
+            margin-bottom: 8px;
+        }
+
+        .hero-stat {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hero-number {
+            font-size: 18px;
+            font-weight: 700;
+            color: #e63946;
+        }
+
+        .hero-text {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .hero-divider {
+            color: #d1d5db;
+            font-weight: 300;
+        }
+
+        .explainer {
+            font-size: 13px;
+            color: #6b7280;
+            text-align: center;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+
+        /* STATS CARDS */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 18px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+            border: 1px solid #f3f4f6;
+            transition: all 0.2s ease;
+        }
+
+        .stat-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transform: translateY(-1px);
+        }
+
+        .stat-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            font-weight: 700;
+            color: #e63946;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #6b7280;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        /* FILTERS */
+        .filter-section {
+            margin-bottom: 24px;
+        }
+
+        .filter-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1a1a2e;
+            margin-bottom: 10px;
+            letter-spacing: -0.01em;
+        }
+
+        .search-wrapper {
+            position: relative;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #9ca3af;
+            font-size: 16px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 14px 12px 40px;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 10px;
+            background: white;
+            color: #1a1a2e;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.2s ease;
+        }
+
+        input[type="text"]::placeholder {
+            color: #9ca3af;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #e63946;
+            box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.1);
+        }
+
+        select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 10px;
+            background: white;
+            color: #1a1a2e;
+            font-size: 14px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 40px;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #e63946;
+            box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.1);
+        }
+
+        select:hover {
+            border-color: #d1d5db;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 14px;
+            background: #fef3f2;
+            border-radius: 10px;
+            margin-top: 16px;
+            font-size: 13px;
+            color: #e63946;
+            font-weight: 500;
+            border: 1px solid #fecdd3;
+        }
+
+        .results-count {
+            font-size: 13px;
+            font-weight: 600;
+            color: #6b7280;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .restaurant-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+
+        .restaurant-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .restaurant-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .restaurant-list::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 3px;
+        }
+
+        .restaurant-item {
+            padding: 12px 14px;
+            background: white;
+            border: 1px solid #f3f4f6;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .restaurant-item:hover {
+            border-color: #e63946;
+            box-shadow: 0 2px 8px rgba(230, 57, 70, 0.1);
+        }
+
+        .restaurant-item.selected {
+            background: #fef2f2;
+            border-color: #e63946;
+        }
+
+        .restaurant-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1a1a2e;
+            margin-bottom: 4px;
+        }
+
+        .restaurant-meta {
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        .footer-note {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+            font-size: 12px;
+            color: #9ca3af;
+            line-height: 1.6;
+        }
+
+        .footer-note a {
+            color: #e63946;
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .footer-note a:hover {
+            text-decoration: underline;
+        }
+
+        /* MAP */
+        #map {
+            flex: 1;
+            height: 100vh;
+        }
+
+        .map-legend {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border: 1px solid #f3f4f6;
+            z-index: 1000;
+            font-size: 13px;
+        }
+
+        .legend-title {
+            font-weight: 600;
+            color: #1a1a2e;
+            margin-bottom: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 6px 0;
+            color: #6b7280;
+        }
+
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
+
+        /* CUSTOM POPUP STYLING */
+        .leaflet-popup-content-wrapper {
+            border-radius: 16px !important;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15) !important;
+            border: 1px solid #f3f4f6 !important;
+            padding: 0 !important;
+            max-width: 320px !important;
+        }
+
+        .leaflet-popup-content {
+            margin: 0 !important;
+            width: 320px !important;
+        }
+
+        .leaflet-popup-close-button {
+            font-size: 24px !important;
+            color: #9ca3af !important;
+            width: 32px !important;
+            height: 32px !important;
+            padding: 0 !important;
+            right: 8px !important;
+            top: 8px !important;
+            transition: all 0.2s ease !important;
+        }
+
+        .leaflet-popup-close-button:hover {
+            color: #1a1a2e !important;
+        }
+
+        .popup-content {
+            padding: 20px;
+        }
+
+        .popup-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 14px;
+            padding-right: 24px;
+            line-height: 1.3;
+        }
+
+        .popup-detail {
+            margin: 10px 0;
+            font-size: 14px;
+            color: #374151;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .popup-icon {
+            flex-shrink: 0;
+            width: 18px;
+            height: 18px;
+            margin-top: 1px;
+        }
+
+        .popup-label {
+            font-weight: 600;
+            color: #6b7280;
+            margin-right: 6px;
+            min-width: 90px;
+        }
+
+        .popup-reason {
+            background: #fef2f2;
+            border-left: 3px solid #e63946;
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-top: 12px;
+            font-size: 13px;
+            color: #991b1b;
+            line-height: 1.5;
+        }
+
+        .popup-report-link {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 14px;
+            padding: 10px 14px;
+            background: #f9fafb;
+            border: 1.5px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1a1a2e;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .popup-report-link:hover {
+            background: #fef2f2;
+            border-color: #e63946;
+            color: #e63946;
+        }
+
+        /* CLUSTER STYLING */
+        .marker-cluster-small,
+        .marker-cluster-medium,
+        .marker-cluster-large {
+            background-color: rgba(22, 163, 74, 0.2) !important;
+        }
+
+        .marker-cluster-small div,
+        .marker-cluster-medium div,
+        .marker-cluster-large div {
+            background-color: #16a34a !important;
+            color: white !important;
+            font-weight: 600 !important;
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+        }
+
+        .marker-cluster-medium {
+            background-color: rgba(249, 115, 22, 0.2) !important;
+        }
+
+        .marker-cluster-medium div {
+            background-color: #f97316 !important;
+        }
+
+        .marker-cluster-large {
+            background-color: rgba(230, 57, 70, 0.2) !important;
+        }
+
+        .marker-cluster-large div {
+            background-color: #e63946 !important;
+        }
+
+        /* MOBILE RESPONSIVE */
+        @media (max-width: 768px) {
+            #container {
+                flex-direction: column;
+            }
+
+            #sidebar {
+                width: 100%;
+                height: auto;
+                max-height: 45vh;
+                border-right: none;
+                border-bottom: 1px solid #e5e7eb;
+            }
+
+            #map {
+                height: 55vh;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="sidebar">
+            <h1>Ireland Food Safety</h1>
+            <p class="subtitle">Real-time closure order tracking</p>
+
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <span class="hero-number" id="hero-total">0</span>
+                    <span class="hero-text">closures</span>
+                </div>
+                <div class="hero-divider">|</div>
+                <div class="hero-stat">
+                    <span class="hero-number" id="hero-counties">0</span>
+                    <span class="hero-text">counties</span>
+                </div>
+                <div class="hero-divider">|</div>
+                <div class="hero-stat">
+                    <span class="hero-text">Most recent:</span>
+                    <span class="hero-number" id="hero-recent">—</span>
+                </div>
+            </div>
+
+            <p class="explainer">Food Safety Authority of Ireland enforcement orders</p>
+
+            <div class="filter-section">
+                <label class="filter-label">Search</label>
+                <div class="search-wrapper">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="search-input" placeholder="Name, county, or address...">
+                </div>
+            </div>
+
+            <div class="filter-section">
+                <label class="filter-label">Year</label>
+                <select id="year-filter">
+                    <option value="">All Years</option>
+                </select>
+            </div>
+
+            <div class="filter-section">
+                <label class="filter-label">County</label>
+                <select id="county-filter">
+                    <option value="">All Counties</option>
+                </select>
+            </div>
+
+            <div id="loading" class="loading" style="display:none;">
+                Geocoding addresses...
+            </div>
+
+            <div class="results-count" id="results-count">32 of 32 results</div>
+
+            <div class="restaurant-list" id="restaurant-list">
+                <!-- Populated by JS -->
+            </div>
+
+            <div class="footer-note">
+                Data sourced from <a href="https://www.fsai.ie" target="_blank">FSAI</a><br>
+                Updated February 2026
+            </div>
+        </div>
+
+        <div id="map">
+            <div class="map-legend">
+                <div class="legend-title">Closure Recency</div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #e63946;"></div>
+                    <span>Last 6 months</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f97316;"></div>
+                    <span>6-12 months</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #fbbf24;"></div>
+                    <span>1-2 years</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #9ca3af;"></div>
+                    <span>Over 2 years</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+    <script>
+        const URL_JAN26  = "https://www.fsai.ie/news-and-alerts/latest-news/four-closure-orders-served-on-food-businesses-in-j";
+        const URL_DEC25  = "https://www.fsai.ie/news-and-alerts/latest-news/127-enforcement-orders-served-on-food-businesses-i";
+        const URL_NOV25  = "https://www.fsai.ie/news-and-alerts/latest-news/forteen-closure-orders-served-on-food-businesses-i";
+        const URL_OCT25  = "https://www.fsai.ie/news-and-alerts/latest-news/thirteen-enforcement-orders-served-on-food-busines";
+        const URL_SEP25  = "https://www.fsai.ie/news-and-alerts/latest-news/ten-enforcement-orders-served-on-food-business-(2)";
+        const URL_AUG25  = "https://www.fsai.ie/news-and-alerts/latest-news/eight-closure-orders-served-on-food-businesses-in";
+        const URL_JUN25  = "https://www.fsai.ie/news-and-alerts/latest-news/ten-enforcement-orders-served-on-food-business-(1)";
+        const URL_MAY25  = "https://www.fsai.ie/news-and-alerts/latest-news/fifteen-enforcement-orders-served-on-food-business";
+        const URL_PDF    = "https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf";
+
+        const closuresData = [
+            {"dateServed":"09/02/2026","dateLifted":"—","premises":"Letterkenny Spiceland","address":"Unit 1, Green Isle Park Port Road","county":"Donegal","servedOn":"Company Secretary, S & S XL Illistrin Ltd","businessType":"Retailer – Other","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":URL_PDF},
+            {"dateServed":"09/02/2026","dateLifted":"—","premises":"Masala Chowk Restaurant and Takeaway","address":"Unit 1, Green Isle Park Port Road","county":"Donegal","servedOn":"Company Secretary, Aby And Swapna International Trading Limited","businessType":"Restaurant / Café","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":URL_PDF},
+            {"dateServed":"03/02/2026","dateLifted":"—","premises":"Duud (Closed area: rear yard & storage containers)","address":"Pinewood House, Huntstown Road, Blanchardstown","county":"Dublin 15","servedOn":"Ifeyinwa Nwike, Duud African Foods","businessType":"Retailer – Other","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_PDF},
+            {"dateServed":"19/01/2026","dateLifted":"—","premises":"O'Connell's Foodstore (Closed activities: holding foods with 'use by')","address":"Main Street, Bansha","county":"Tipperary","servedOn":"The Food Business Operator","businessType":"Retailer – Other","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_JAN26},
+            {"dateServed":"15/01/2026","dateLifted":"03/02/2026","premises":"The Shamrock Lodge (Closed area: kitchen only)","address":"Seamus Ennis Road, Finglas","county":"Dublin 11","servedOn":"Mod Inns Limited","businessType":"Public House","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":URL_JAN26},
+            {"dateServed":"07/01/2026","dateLifted":"10/01/2026","premises":"White Sands Hotel (Closed area: Small Kitchen Ground Floor)","address":"Coast Road, Portmarnock","county":"Dublin","servedOn":"Reambay Limited","businessType":"Service Sector – Residential","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_JAN26},
+            {"dateServed":"05/01/2026","dateLifted":"09/01/2026","premises":"Chillers Restaurant and Lounge","address":"Unit 1, Liffey Valley Complex, Fonthill Road, Clondalkin","county":"Dublin 22","servedOn":"Chillers Restaurant & Lounge Limited","businessType":"Restaurant / Café","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_JAN26},
+            {"dateServed":"19/12/2025","dateLifted":"—","premises":"Taha Butchers (Closed: food & equipment storage at rear)","address":"13 Railway Street, Navan","county":"Meath","servedOn":"Hassan Taha","businessType":"Butcher Shop (Retailer)","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_DEC25},
+            {"dateServed":"18/12/2025","dateLifted":"09/02/2026","premises":"Crosfield","address":"Unit 4, Bymac Centre, Northwest Business Park, Ballycoolin","county":"Dublin 15","servedOn":"Fagbola Oladele","businessType":"Wholesaler / Distributor – Other","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":URL_DEC25},
+            {"dateServed":"11/12/2025","dateLifted":"15/12/2025","premises":"Ruby's Cakes","address":"Durhamstown, Bohermeen, Navan","county":"Meath","servedOn":"Ruby Prickett","businessType":"Manufacturer – Other","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_DEC25},
+            {"dateServed":"10/12/2025","dateLifted":"—","premises":"EB Food Essentials (Unregistered establishment)","address":"Coolanagh, Ballickmoyler","county":"Laois","servedOn":"Unknown","businessType":"","issuingAgency":"Food Safety Authority of Ireland","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_DEC25},
+            {"dateServed":"08/12/2025","dateLifted":"—","premises":"Quack N Wok","address":"Unit 3A, Gandon House Square, Mayor Street Lower","county":"Dublin 1","servedOn":"Company Secretary, Quacknwok Limited","businessType":"Take Away","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_DEC25},
+            {"dateServed":"08/12/2025","dateLifted":"—","premises":"Sasaki Sushi","address":"3 Stoneybatter","county":"Dublin 7","servedOn":"The Company Secretary, Paul & Sophia Ltd","businessType":"Service Sector – Other","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_DEC25},
+            {"dateServed":"05/12/2025","dateLifted":"08/12/2025","premises":"Centra (Closed area: Deli area)","address":"Main Street, Killenaule","county":"Tipperary","servedOn":"The Person in Charge and Stevenage Management Limited","businessType":"Retailer – Other","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_DEC25},
+            {"dateServed":"04/12/2025","dateLifted":"—","premises":"Unregistered premises trading as Selera Space","address":"Apartment, Sandyford Business Park","county":"Dublin 18","servedOn":"Puatra Adyasa Jatnika","businessType":"","issuingAgency":"Food Safety Authority of Ireland","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_DEC25},
+            {"dateServed":"28/11/2025","dateLifted":"10/12/2025","premises":"Trading as Enzos","address":"87 Parnell Street","county":"Dublin 1","servedOn":"Arber Bame and Super Mario's Takeaway Limited","businessType":"Take Away","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_NOV25},
+            {"dateServed":"27/11/2025","dateLifted":"02/12/2025","premises":"Akanchawa Honey Pot","address":"Unit 39, Coolmine Industrial Estate, Blanchardstown","county":"Dublin 15","servedOn":"Austin Daniels","businessType":"Restaurant / Café","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_NOV25},
+            {"dateServed":"24/11/2025","dateLifted":"25/11/2025","premises":"McHales Catering Base and Stretford End Bar (Closed areas: main kitchen & storage)","address":"Drumkeen, Causeway","county":"Kerry","servedOn":"John McHale, Mchales Party Hire Ltd","businessType":"Restaurant / Café","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":URL_NOV25},
+            {"dateServed":"21/11/2025","dateLifted":"—","premises":"A.M.K Sushi","address":"Domestic Kitchen at Moynalty Road, Kells","county":"Meath","servedOn":"Agne Macyte Keine","businessType":"Take Away","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_NOV25},
+            {"dateServed":"21/11/2025","dateLifted":"—","premises":"Benny's Kitchen","address":"Domestic Kitchen at Tyrrelstown","county":"Dublin 15","servedOn":"Benedicta Ahiante","businessType":"Service Sector – Residential","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_NOV25},
+            {"dateServed":"20/11/2025","dateLifted":"21/11/2025","premises":"Big Johns","address":"Main Street Upper, Mohill","county":"Leitrim","servedOn":"MZM Catering Ltd.","businessType":"Take Away","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":URL_NOV25},
+            {"dateServed":"19/11/2025","dateLifted":"20/11/2025","premises":"The Bridge House (Closed area: Storage Room & Back Bar)","address":"Corner of Persses-Lot & Main St (N74), Golden","county":"Tipperary","servedOn":"Sean O'Halloran & Catherine O'Halloran","businessType":"Public House","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":URL_NOV25},
+            {"dateServed":"14/11/2025","dateLifted":"20/11/2025","premises":"Umami","address":"76 Main Street, Swords","county":"Dublin","servedOn":"Pabel Foods Ltd","businessType":"Retailer – Other","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":URL_NOV25},
+            {"dateServed":"14/11/2025","dateLifted":"20/11/2025","premises":"United Foods","address":"76 Main Street, Swords","county":"Dublin","servedOn":"Pabel Foods Ltd","businessType":"Wholesaler / Distributor – Other","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":URL_NOV25},
+            {"dateServed":"12/11/2025","dateLifted":"14/11/2025","premises":"Bodega Cafe @ Inspire","address":"Unit 12M, Ard Gaoithe Business Park, Cashel Road, Clonmel","county":"Tipperary","servedOn":"Company Secretary, Bodega @ Inspire Limited","businessType":"Service Sector – Other","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":URL_NOV25},
+            {"dateServed":"03/10/2025","dateLifted":"19/11/2025","premises":"Nua Bia","address":"Poppintree Sports Centre, Balbutcher Lane, Ballymun","county":"Dublin 11","servedOn":"Maura Elmonem","businessType":"Service Sector – Other","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_OCT25},
+            {"dateServed":"16/09/2025","dateLifted":"—","premises":"New Leaf (Closed activities: sushi & sashimi prep & sale)","address":"18 New Street, Skerries","county":"Dublin","servedOn":"New Leaf Super Limited","businessType":"Take Away","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_SEP25},
+            {"dateServed":"01/08/2025","dateLifted":"—","premises":"Small Chops & More","address":"The Courtyard, Baker Hall Navan","county":"Meath","servedOn":"Adetokunbo & Aderonke Adeyemi Idowu","businessType":"Service Sector – Other","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_AUG25},
+            {"dateServed":"04/06/2025","dateLifted":"—","premises":"Frenchpark Service Station (Closed area: rear foodstore)","address":"Dublin Road, Frenchpark","county":"Roscommon","servedOn":"Bernadette Clarke, Frenchpark Service Station Ltd","businessType":"Retailer – Other","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_JUN25},
+            {"dateServed":"03/06/2025","dateLifted":"—","premises":"Fresh Today (Closed activity: decanting & repacking food)","address":"Athboy Road, Trim","county":"Meath","servedOn":"Gerard Ellis & Sons Ltd","businessType":"Retailer – Other","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":URL_JUN25},
+            {"dateServed":"30/05/2025","dateLifted":"—","premises":"Spice Village & Indian Kebab House","address":"Ferry Road, Tarbert","county":"Kerry","servedOn":"Umar Sethi","businessType":"Take Away","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":URL_MAY25},
+            {"dateServed":"24/05/2025","dateLifted":"—","premises":"Heyba's Kitchen","address":"Shed A3 Bremore Farm Flemington Lane, Balbriggan","county":"Dublin","servedOn":"Davis Mathew","businessType":"","issuingAgency":"Food Safety Authority of Ireland","legislation":"FSAI Act 1998","reportUrl":URL_MAY25},
+            {"dateServed":"27/11/2025","dateLifted":"—","premises":"Coffee Shack (Closed area:","address":"The room in the building at, the rear of the Coffee Shack, Station Road, Castlebar, Co., Mayo being used as a food, store), Station Road, Castlebar","county":"Mayo","servedOn":"Company Secretary, The Coffee Shack","businessType":"Take Away","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":"https://www.fsai.ie/news-and-alerts/latest-news/forteen-closure-orders-served-on-food-businesses-i"},
+            {"dateServed":"07/07/2025","dateLifted":"11/12/2025","premises":"Hidden Dojo Asian","address":"Streetfood, 47A, Phibsborough, Road, Phibsborough","county":"Dublin 7","servedOn":"Wakami","businessType":"Take Away","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":"https://www.fsai.ie/news-and-alerts/latest-news/twelve-enforcement-orders-served-on-food-businesse"},
+            {"dateServed":"07/07/2025","dateLifted":"11/12/2025","premises":"Wakami Sushi & Asian","address":"47A, Phibsborough, Road, Phibsborough","county":"Dublin 7","servedOn":"Wakami","businessType":"Take Away","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":"https://www.fsai.ie/news-and-alerts/latest-news/twelve-enforcement-orders-served-on-food-businesse"},
+            {"dateServed":"16/11/2024","dateLifted":"—","premises":"FLC (Closed activities: sale and supply of milk shakes and desserts)","address":"8 - 10 Drogheda, street Balbriggan, County","county":"Dublin","servedOn":"Mi - Bal Catering","businessType":"Take Away","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"27/06/2024","dateLifted":"—","premises":"Chinese Gourmet restaurant","address":"(Closed area: the use of the, outdoor timber shed in the, back yard of the restaurant, for the storage/handling of, any open food or food, contact materials.), The square, Oldcastle","county":"Meath","servedOn":"","businessType":"Restaurant/ Café","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"07/02/2024","dateLifted":"—","premises":"Shinu George (Closed area: Use of domestic premises to provide off-site catering)","address":"8 Esker Avenue, Ardkeen Village","county":"Waterford","servedOn":"","businessType":"Take Away","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"23/03/2023","dateLifted":"—","premises":"La Punk Beauty Hair Salon","address":"19 Henry Place, DO1 X4C2","county":"Dublin 1","servedOn":"Food Business","businessType":"Take Away","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"23/03/2023","dateLifted":"—","premises":"Sparkles Cocktail","address":"81 River Mill, View Navan","county":"Meath","servedOn":"Latifat Arekosoko also known as Latifah Arekosoko","businessType":"Service Sector –","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"23/12/2022","dateLifted":"—","premises":"RBK Poultry Limited","address":"Unit E4, Chapelizod, Industrial Estate, Chapelizod Road","county":"Dublin 10","servedOn":"Rohil B Khan","businessType":"Wholesaler/","issuingAgency":"Food Safety Authority of Ireland","legislation":"FSAI Act 1998","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"24/09/2021","dateLifted":"—","premises":"Mrs Crogh's Bar (Closed Area: The food preparation area: preparation, cooking and service of food)","address":"4 Parnell Street, Thurles","county":"Tipperary","servedOn":"Company Secretary, Marlstone","businessType":"Public House","issuingAgency":"Health Service Executive","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"06/08/2021","dateLifted":"—","premises":"Hempture and Hempland (All","address":"activities of the food, business, its establishments,, holdings or other premises, and the internet sites and, social media sites operated, by food business be ceased, for the purpose of placing, food on the market., 6, 6a, 7, 7a, Abbey Street, Upper","county":"Dublin 1","servedOn":"","businessType":"Retailer – Other","issuingAgency":"Food Safety Authority of Ireland","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"09/03/2021","dateLifted":"—","premises":"Céile Homemade Catering","address":"4 Deerpark Drive, Kiltipper D24, TY28","county":"Dublin 24","servedOn":"Albert Wall","businessType":"Service Sector –","issuingAgency":"Food Safety Authority of Ireland","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"29/01/2021","dateLifted":"—","premises":"www .FatBurney.com","address":"41 Ard Caoin, Clonmel E91, HH74","county":"Tipperary","servedOn":"","businessType":"Retailer – Other","issuingAgency":"Food Safety Authority of Ireland","legislation":"EU (Official Controls…) Regulations 2020","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"14/07/2020","dateLifted":"—","premises":"Teddy's Ice Cream (Closed","address":"area: food and packaging, storage unit at the side of the, premises only), East Pier Battery, Dun Laoghaire, Harbour Dun, Laoghaire, County","county":"Dublin","servedOn":"Company Secretary Phoenix Wholesale and Retail Foods Limited","businessType":"Retailer – Other","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"21/02/2020","dateLifted":"—","premises":"Polish Grocery Janosiki (Closed area: the rear external yard which was being used to smoke meats)","address":"17 Mary Street, Dungarvan","county":"Waterford","servedOn":"","businessType":"Retailer – Other","issuingAgency":"Health Service Executive","legislation":"FSAI Act 1998","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"10/04/2018","dateLifted":"—","premises":"The animal sheds occupied","address":"by Barry McConnon, Corcreaghy, Carrickmacross","county":"Louth","servedOn":"","businessType":"Slaughterhouse","issuingAgency":"","legislation":"","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"10/04/2018","dateLifted":"—","premises":"The building at the rear of the","address":"domestic dwelling occupied, by Barry McConnon, Corcreaghy, Carrickmacross","county":"Louth","servedOn":"","businessType":"Cutting Plant","issuingAgency":"","legislation":"","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"},
+            {"dateServed":"12/12/2014","dateLifted":"—","premises":"Herterich & Sons Pork","address":"Butcher, Mill Street, Westport","county":"Mayo","servedOn":"Mr Des","businessType":"Cutting Plant","issuingAgency":"","legislation":"","reportUrl":"https://www.fsai.ie/getmedia/9e3c2907-8f82-4c50-9795-2eb588107f24/closure-orders-served_30_3513000575918615039.pdf"}
+        ];
+
+        const countyCoords = {
+            'dublin': [53.3498, -6.2603], 'dublin 1': [53.3498, -6.2603], 'dublin 7': [53.3498, -6.2603],
+            'dublin 11': [53.3498, -6.2603], 'dublin 15': [53.3498, -6.2603], 'dublin 18': [53.3498, -6.2603],
+            'dublin 22': [53.3498, -6.2603], 'cork': [51.8969, -8.4863], 'galway': [53.2707, -9.0568],
+            'limerick': [52.6638, -8.6267], 'kerry': [52.2593, -9.5696], 'mayo': [53.8516, -9.2991],
+            'donegal': [54.6539, -8.1098], 'waterford': [52.2593, -7.1101], 'clare': [52.8454, -8.9819],
+            'tipperary': [52.4739, -8.1619], 'sligo': [54.2766, -8.4761], 'leitrim': [54.2197, -8.0761],
+            'roscommon': [53.6327, -8.1872], 'meath': [53.6055, -6.6565], 'laois': [52.9944, -7.3322],
+            'wexford': [52.3369, -6.4633]
+        };
+
+        const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+        function parseDate(str) {
+            const parts = str.split('/');
+            return new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+        }
+
+        function formatDateLong(str) {
+            const d = parseDate(str);
+            return `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        function getMarkerColor(dateServedStr) {
+            const closureDate = parseDate(dateServedStr);
+            const now = new Date();
+            const ageMonths = (now - closureDate) / (1000 * 60 * 60 * 24 * 30.44);
+            if (ageMonths < 6) return '#e63946';
+            if (ageMonths < 12) return '#f97316';
+            if (ageMonths < 24) return '#fbbf24';
+            return '#9ca3af';
+        }
+
+        function slugify(str) {
+            return str.toLowerCase()
+                .replace(/[^a-z0-9\s-]/g, '')
+                .replace(/\s+/g, '-')
+                .replace(/-+/g, '-')
+                .trim();
+        }
+
+        // Initialize map with CartoDB Positron — no fixed zoom, fitBounds will handle it
+        const map = L.map('map', { zoomControl: true }).setView([53.5, -7.5], 7);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            maxZoom: 19
+        }).addTo(map);
+
+        const markers = L.markerClusterGroup({
+            iconCreateFunction: function(cluster) {
+                const count = cluster.getChildCount();
+                let c = count < 5 ? 'small' : count < 15 ? 'medium' : 'large';
+                return new L.DivIcon({
+                    html: '<div><span>' + count + '</span></div>',
+                    className: 'marker-cluster marker-cluster-' + c,
+                    iconSize: new L.Point(40, 40)
+                });
+            },
+            spiderfyOnMaxZoom: true,
+            showCoverageOnHover: false,
+            zoomToBoundsOnClick: true,
+            animate: true
+        });
+
+        let allMarkers = [];
+        let selectedItem = null;
+
+        async function geocodeAddress(address, county) {
+            const query = `${address}, ${county}, Ireland`;
+            const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`;
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                if (data && data.length > 0) {
+                    return [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+                }
+            } catch (e) {}
+            const key = county.toLowerCase();
+            if (countyCoords[key]) {
+                return [
+                    countyCoords[key][0] + (Math.random() - 0.5) * 0.06,
+                    countyCoords[key][1] + (Math.random() - 0.5) * 0.06
+                ];
+            }
+            return [53.5, -7.5];
+        }
+
+        function createMarker(closure, coords) {
+            const color = getMarkerColor(closure.dateServed);
+            const circleIcon = L.divIcon({
+                className: '',
+                html: `<div style="width:18px;height:18px;background:${color};border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,0.25);transition:transform 0.2s"></div>`,
+                iconSize: [18, 18],
+                iconAnchor: [9, 9]
+            });
+
+            const lifted = closure.dateLifted !== '—'
+                ? `<div class="popup-detail">
+                    <svg class="popup-icon" fill="none" stroke="#16a34a" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span><span class="popup-label">Lifted:</span> ${formatDateLong(closure.dateLifted)}</span>
+                   </div>`
+                : '';
+            const bizType = closure.businessType
+                ? `<div class="popup-detail">
+                    <svg class="popup-icon" fill="none" stroke="#6b7280" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                    <span>${closure.businessType}</span>
+                   </div>`
+                : '';
+
+            const popupContent = `
+                <div class="popup-content">
+                    <div class="popup-title">${closure.premises}</div>
+                    <div class="popup-detail" style="color:#6b7280;margin-bottom:10px">
+                        ${closure.address}, ${closure.county}
+                    </div>
+                    <div class="popup-detail">
+                        <svg class="popup-icon" fill="none" stroke="#6b7280" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        <span><span class="popup-label">Closed:</span> ${formatDateLong(closure.dateServed)}</span>
+                    </div>
+                    ${lifted}
+                    ${bizType}
+                    <div class="popup-reason">
+                        <strong>Reason:</strong> ${closure.legislation}
+                    </div>
+                    ${closure.reportUrl ? `
+                    <a href="${closure.reportUrl}" target="_blank" rel="noopener" class="popup-report-link">
+                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                        View FSAI Report
+                    </a>` : ''}
+                </div>`;
+
+            const marker = L.marker(coords, { icon: circleIcon });
+            marker.bindPopup(popupContent, { maxWidth: 320 });
+            marker.closureData = closure;
+            marker.closureSlug = slugify(closure.premises);
+            return marker;
+        }
+
+        function animateCount(el, target, duration) {
+            const start = performance.now();
+            function step(now) {
+                const progress = Math.min((now - start) / duration, 1);
+                const val = Math.round(progress * target);
+                el.textContent = val;
+                if (progress < 1) requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        function updateHeroStats() {
+            const allDates = closuresData.map(c => parseDate(c.dateServed)).sort((a, b) => b - a);
+            const mostRecent = allDates[0];
+            const recentStr = `${mostRecent.getDate()} ${MONTH_NAMES[mostRecent.getMonth()].slice(0,3)}`;
+            document.getElementById('hero-recent').textContent = recentStr;
+
+            const totalCounties = new Set(closuresData.map(c => c.county)).size;
+            animateCount(document.getElementById('hero-total'), closuresData.length, 1200);
+            animateCount(document.getElementById('hero-counties'), totalCounties, 1200);
+        }
+
+        function renderList(filteredMarkers) {
+            const list = document.getElementById('restaurant-list');
+            const count = document.getElementById('results-count');
+            count.textContent = `${filteredMarkers.length} of ${allMarkers.length} results`;
+            list.innerHTML = '';
+
+            filteredMarkers.forEach(marker => {
+                const d = marker.closureData;
+                const item = document.createElement('div');
+                item.className = 'restaurant-item';
+                item.dataset.slug = marker.closureSlug;
+                item.innerHTML = `
+                    <div class="restaurant-name">${d.premises}</div>
+                    <div class="restaurant-meta">${d.county} · ${formatDateLong(d.dateServed)}</div>
+                `;
+                item.addEventListener('click', () => {
+                    selectMarker(marker, item);
+                });
+                list.appendChild(item);
+            });
+        }
+
+        function selectMarker(marker, itemEl) {
+            // Clear previous selection
+            if (selectedItem) selectedItem.classList.remove('selected');
+            if (itemEl) {
+                itemEl.classList.add('selected');
+                selectedItem = itemEl;
+            }
+
+            const coords = marker.getLatLng();
+            map.flyTo(coords, 14, { duration: 1 });
+
+            setTimeout(() => {
+                markers.zoomToShowLayer(marker, () => {
+                    marker.openPopup();
+                });
+            }, 600);
+
+            // URL hash
+            window.location.hash = marker.closureSlug;
+        }
+
+        function applyFilters(suppressViewportFilter) {
+            const searchText = document.getElementById('search-input').value.toLowerCase();
+            const selectedYear = document.getElementById('year-filter').value;
+            const selectedCounty = document.getElementById('county-filter').value;
+            const bounds = (!suppressViewportFilter && !selectedCounty) ? map.getBounds() : null;
+
+            markers.clearLayers();
+            const visible = [];
+
+            allMarkers.forEach(marker => {
+                const d = marker.closureData;
+                const matchesSearch = !searchText ||
+                    d.premises.toLowerCase().includes(searchText) ||
+                    d.county.toLowerCase().includes(searchText) ||
+                    d.address.toLowerCase().includes(searchText);
+                const matchesYear = !selectedYear || d.dateServed.endsWith(selectedYear);
+                const matchesCounty = !selectedCounty || d.county === selectedCounty;
+                const inViewport = !bounds || bounds.contains(marker.getLatLng());
+
+                if (matchesSearch && matchesYear && matchesCounty && inViewport) {
+                    markers.addLayer(marker);
+                    visible.push(marker);
+                }
+            });
+
+            renderList(visible);
+        }
+
+        async function initializeMarkers() {
+            document.getElementById('loading').style.display = 'block';
+            const allCoords = [];
+
+            for (let i = 0; i < closuresData.length; i++) {
+                const closure = closuresData[i];
+                if (i > 0 && i % 5 === 0) {
+                    await new Promise(r => setTimeout(r, 1000));
+                }
+                const coords = await geocodeAddress(closure.address, closure.county);
+                allCoords.push(coords);
+                const marker = createMarker(closure, coords);
+                allMarkers.push(marker);
+                markers.addLayer(marker);
+            }
+
+            map.addLayer(markers);
+
+            // Auto-fit bounds to all markers
+            if (allCoords.length > 0) {
+                const bounds = L.latLngBounds(allCoords);
+                map.fitBounds(bounds, { padding: [40, 40] });
+            }
+
+            document.getElementById('loading').style.display = 'none';
+            updateHeroStats();
+            populateFilters();
+            renderList(allMarkers);
+
+            // Handle URL hash on load
+            const hash = window.location.hash.replace('#', '');
+            if (hash) {
+                const target = allMarkers.find(m => m.closureSlug === hash);
+                if (target) {
+                    setTimeout(() => {
+                        const listItem = document.querySelector(`[data-slug="${hash}"]`);
+                        selectMarker(target, listItem);
+                    }, 500);
+                }
+            }
+        }
+
+        function populateFilters() {
+            const years = new Set();
+            closuresData.forEach(c => {
+                const year = c.dateServed.split('/')[2];
+                if (year) years.add(year);
+            });
+            const yearFilter = document.getElementById('year-filter');
+            Array.from(years).sort().reverse().forEach(year => {
+                const o = document.createElement('option');
+                o.value = year; o.textContent = year;
+                yearFilter.appendChild(o);
+            });
+
+            const counties = new Set();
+            closuresData.forEach(c => counties.add(c.county));
+            const countyFilter = document.getElementById('county-filter');
+            Array.from(counties).sort().forEach(county => {
+                const o = document.createElement('option');
+                o.value = county; o.textContent = county;
+                countyFilter.appendChild(o);
+            });
+        }
+
+        // County dropdown: fly to that county
+        document.getElementById('county-filter').addEventListener('change', function() {
+            applyFilters(true);
+            const selected = this.value;
+            if (selected) {
+                const key = selected.toLowerCase();
+                if (countyCoords[key]) {
+                    map.flyTo(countyCoords[key], 11, { duration: 1.2 });
+                }
+            } else {
+                // Reset to fit all markers
+                if (allMarkers.length > 0) {
+                    const coords = allMarkers.map(m => m.getLatLng());
+                    map.fitBounds(L.latLngBounds(coords), { padding: [40, 40] });
+                }
+            }
+        });
+
+        document.getElementById('search-input').addEventListener('input', () => applyFilters(true));
+        document.getElementById('year-filter').addEventListener('change', () => applyFilters(true));
+
+        // Viewport filter on map move
+        map.on('moveend', () => {
+            const searchText = document.getElementById('search-input').value;
+            const year = document.getElementById('year-filter').value;
+            const county = document.getElementById('county-filter').value;
+            // Only auto-filter by viewport if no other filters are active
+            if (!searchText && !year && !county) {
+                applyFilters(false);
+            }
+        });
+
+        initializeMarkers();
+    </script>
+</body>
+</html>
